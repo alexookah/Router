@@ -4,9 +4,11 @@ import SwiftUI
 /// split router itself, the sidebar by its ``SplitRouter/sidebar``.
 ///
 /// At compact width SwiftUI collapses the columns into a single stack —
-/// `sidebar root → detail root → detail path…` — so a cross-column `push`
-/// lands two levels deep. Sidebar rows use ``SplitRouter/show(_:)`` instead:
-/// the pick becomes the detail root, one level deep in either layout.
+/// `sidebar root → sidebar path… → detail root → detail path…` — so a
+/// cross-column `push` lands two levels deep. Sidebar rows use
+/// ``SplitRouter/show(_:)`` instead: the pick becomes the detail root, one
+/// level deep in either layout. Drill the sidebar to follow a pick only
+/// while side by side — see ``SplitRouter/isCollapsed``.
 public struct SplitRoutingView<Destination: Routable>: View {
     @Bindable private var router: SplitRouter<Destination>
 

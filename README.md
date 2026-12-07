@@ -289,11 +289,12 @@ A column's view *is* its route's `ViewType`, so a route value is all a root can 
 At compact width SwiftUI collapses the split view into a *single* stack, formed by concatenating the columns:
 
 ```
-sidebar root  →  detail root  →  detail path…
+sidebar root  →  sidebar path…  →  detail root  →  detail path…
 ```
 
-Two consequences worth knowing before you ship an iPhone build:
+Three consequences worth knowing before you ship an iPhone build:
 
+- **Don't change the sidebar's stack in the update that moves to the detail column.** Collapsed, that is two changes to one stack at once: UIKit ends up without the sidebar's new level while SwiftUI counts it, and the next cancelled back-swipe replays pops and pushes to reconcile them. Drill the sidebar to follow a pick only while side by side, as below.
 - **The detail root is a real screen.** `appRouter.push(route:)` from the sidebar lands *two* levels deep, so going back reaches the detail root rather than the sidebar. On iPad you never notice, because the detail root is permanently on screen in the other column.
 - **`horizontalSizeClass` is the wrong tool inside a column.** A column reports its own width, so a narrow sidebar on a full-size iPad reads as `.compact` while both panes are visible.
 
@@ -303,6 +304,18 @@ For sidebar rows, use `show` instead of `push`. The pick becomes the detail colu
 appRouter.show(.article(id))           // the sidebar's pick
 appRouter.push(route: .comments(id))   // drill within the detail column
 appRouter.selection                    // the current pick, nil for the `detail:` route
+```
+
+When the sidebar should follow the pick — drilled to the folder the picked item lives in — derive its stack from the current pick, and apply it only while side by side: on each pick, and again when the split view expands. Don't store a drill to replay later; by then the pick may have changed.
+
+```swift
+func syncSidebar() {
+    guard !appRouter.isCollapsed, let folders = foldersLeading(to: pick) else { return }
+    appRouter.sidebar.replaceStack(with: folders.map { .folder($0) })
+}
+
+// after each pick, and:
+.onChange(of: appRouter.isCollapsed) { syncSidebar() }
 ```
 
 `SplitRoutingView` also publishes the window's size class as `isCollapsed`, for UI that should look different when collapsed.

@@ -54,6 +54,14 @@ public final class SplitRouter<Destination: Routable>: Router<Destination> {
     /// derive this from `horizontalSizeClass`: a column reports its own width,
     /// so a narrow sidebar on a full-size iPad reads as `.compact` while both
     /// panes are visible.
+    ///
+    /// Collapsed, the columns share one stack
+    /// (`sidebar root → sidebar path… → detail root → detail path…`). Don't
+    /// change ``sidebar``'s stack in the update that moves to the detail
+    /// column: UIKit's stack falls out of step with SwiftUI's, and a
+    /// cancelled back-swipe replays pops and pushes to reconcile them. Drill
+    /// the sidebar to follow a pick only while this is `false`, and again
+    /// from the current pick when it turns `false`.
     public internal(set) var isCollapsed: Bool = false
 
     /// Which column a collapsed split view shows. SwiftUI writes back as the
