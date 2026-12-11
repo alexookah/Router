@@ -1064,6 +1064,15 @@ struct UsesNavigationStackTests {
     }
 
     @MainActor
+    @Test func aBareChildStaysBareWhileItsPresentationDismisses() {
+        let router = Router<TestRoute>()
+        router.presentSheet(route: .share)
+        let bare = router.routerFor(routeType: .sheet, toShow: .share)
+        router.presentingSheet = nil
+        #expect(!bare.hasNavigationStack)
+    }
+
+    @MainActor
     @Test func presentedAndDeepestRouter() {
         let root = Router<TestRoute>()
         #expect(root.presented == nil)

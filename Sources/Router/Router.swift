@@ -34,6 +34,11 @@ public class Router<Destination: Routable> {
     @ObservationIgnored
     private weak var parentRouter: Router<Destination>?
 
+    /// False for the router of a bare presentation (its route uses no navigation
+    /// stack): it hosts sheets and covers but no stack. Fixed at creation, so it
+    /// still holds while the presentation animates out.
+    public let hasNavigationStack: Bool
+
     /// The child router created for a sheet/fullScreenCover, paired with the
     /// route it was created for.
     @ObservationIgnored
@@ -65,12 +70,6 @@ public class Router<Destination: Routable> {
         child != nil
     }
 
-    /// False for the router of a bare presentation (the parent's presented
-    /// route uses no navigation stack): it hosts sheets and covers but no stack.
-    public var hasNavigationStack: Bool {
-        parentRouter?.presented?.navigation != .bare
-    }
-
     /// The sheet or cover this router is showing, if any.
     public var presented: PresentedRoute<Destination>? {
         presentingSheet ?? presentingFullScreenCover
@@ -97,8 +96,9 @@ public class Router<Destination: Routable> {
 
     // MARK: - Init
 
-    public init(parentRouter: Router<Destination>? = nil) {
+    public init(parentRouter: Router<Destination>? = nil, hasNavigationStack: Bool = true) {
         self.parentRouter = parentRouter
+        self.hasNavigationStack = hasNavigationStack
     }
 
     // MARK: - View Handling
@@ -122,7 +122,7 @@ public class Router<Destination: Routable> {
             if let child, child.destination == target {
                 return child.router
             }
-            let router = Router(parentRouter: self)
+            let router = Router(parentRouter: self, hasNavigationStack: target.usesNavigationStack)
             child = (router, target)
             return router
         }
