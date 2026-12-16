@@ -26,7 +26,8 @@ struct RouterPresentationsModifier<Destination: Routable>: ViewModifier {
                         view.presentationDetents(detents)
                     }
                     .presentationDragIndicator(item.sheetOptions.dragIndicator)
-                    .interactiveDismissDisabled(item.sheetOptions.isInteractiveDismissDisabled)
+                    // Passing `false` here would override a screen inside the sheet that disables it.
+                    .if(item.sheetOptions.isInteractiveDismissDisabled) { $0.interactiveDismissDisabled() }
             }
         #if os(iOS)
             .fullScreenCover(item: $router.presentingFullScreenCover, onDismiss: router.onPresentationDismissed) { item in
