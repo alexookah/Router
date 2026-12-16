@@ -1017,6 +1017,13 @@ struct RootDestinationTests {
         _ = RoutingView(router, root: .home, dismissOptions: .visible)
         #expect(router.isFullyAtRoot)
     }
+
+    @MainActor
+    @Test func routingViewClosureTakesAModifiedRoot() {
+        let router = Router<TestRoute>()
+        _ = RoutingView(router) { $0.start(.home).padding() }
+        #expect(router.isFullyAtRoot)
+    }
 }
 
 // MARK: - Route-level navigation default

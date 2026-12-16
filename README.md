@@ -88,7 +88,7 @@ struct ContentView: View {
 }
 ```
 
-The closure form, `RoutingView(router) { $0.start(.home) }`, is there for roots that need more than a route.
+The closure form, `RoutingView(router) { $0.start(.home) }`, is there for roots that need more than a route, such as a toolbar or another modifier on the root screen: `RoutingView(router) { $0.start(.home).toolbar { … } }`.
 
 ### 3. Navigate from any child view
 

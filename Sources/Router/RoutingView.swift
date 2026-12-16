@@ -1,8 +1,6 @@
 import SwiftUI
 
-public struct RoutingView<Content: View, Destination: Routable>: View
-    where Destination.ViewType == Content
-{
+public struct RoutingView<Content: View, Destination: Routable>: View {
     @Bindable var router: Router<Destination>
     private let rootContent: (Router<Destination>) -> Content
     @Namespace private var transitions
@@ -34,7 +32,7 @@ public struct RoutingView<Content: View, Destination: Routable>: View
         _ router: Router<Destination>,
         root: Destination,
         dismissOptions: DismissButtonPresentationOptions? = nil
-    ) {
+    ) where Content == Destination.ViewType {
         self.router = router
         self.dismissOptions = dismissOptions
         self.root = root
