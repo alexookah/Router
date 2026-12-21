@@ -25,7 +25,7 @@ Most SwiftUI routing libraries scope navigation to a single `NavigationStack`. R
 - **NavigationTarget** — route to `.current`, `.parent`, `.root`, or `.deepest` router in a hierarchy
 - **TabView support** — `TabRouter` holds the selected tab and a router per tab. It is a `Router` too: what it presents shows over the tabs and stays open when they change
 - **Cross-tab routing** — routers injected via `@Environment`, accessible from any child view
-- **Sheet presentation options** — detents, drag indicator, interactive dismiss
+- **Sheet presentation options** — detents, drag indicator, interactive dismiss, sizing
 - **Push falls back to a sheet on bare presentations** — a bare presentation hosts no stack, so `push` on its router (for example via `target: .deepest`) presents a sheet instead of showing nothing
 - **Tab bar hiding** — a route declaring `hidesTabBar` hides the tab bar while it is on top of a pushed stack; `allowsTabBarHiding` turns that off where the bar is a sidebar
 - **Zoom transitions** — a push, sheet, or cover zooms out of the view that opened it: `zoomSource(id:)` on the source, `transition: .zoom(sourceID:)` on the call
@@ -136,6 +136,7 @@ router.presentSheet(
     route: .settings,
     options: .init(detents: [.medium, .large], dragIndicator: .visible)
 )
+router.presentSheet(route: .settings, options: .init(sizing: .page)) // the large card on iPad, from iOS 18
 ```
 
 ### Full-Screen Cover

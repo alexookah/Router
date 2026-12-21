@@ -26,6 +26,7 @@ struct RouterPresentationsModifier<Destination: Routable>: ViewModifier {
                         view.presentationDetents(detents)
                     }
                     .presentationDragIndicator(item.sheetOptions.dragIndicator)
+                    .sheetSizing(item.sheetOptions.sizing)
                     // Passing `false` here would override a screen inside the sheet that disables it.
                     .if(item.sheetOptions.isInteractiveDismissDisabled) { $0.interactiveDismissDisabled() }
             }
@@ -56,6 +57,23 @@ struct RouterPresentationsModifier<Destination: Routable>: ViewModifier {
             }
         }
         .id(item.route)
+    }
+}
+
+private extension View {
+    /// `.automatic` adds nothing, so a sheet without a sizing is left as it was.
+    @ViewBuilder
+    func sheetSizing(_ sizing: SheetPresentationOptions.Sizing) -> some View {
+        if #available(iOS 18, macOS 15, *) {
+            switch sizing {
+            case .automatic: self
+            case .form: presentationSizing(.form)
+            case .page: presentationSizing(.page)
+            case .fitted: presentationSizing(.fitted)
+            }
+        } else {
+            self
+        }
     }
 }
 

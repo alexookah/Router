@@ -242,6 +242,16 @@ struct SheetPresentationTests {
         #expect(router.presentingSheet?.sheetOptions == options)
         #expect(router.presentingSheet?.sheetOptions.isInteractiveDismissDisabled == true)
     }
+
+    @MainActor
+    @Test func presentSheetKeepsItsSizing() {
+        let router = Router<TestRoute>()
+        router.presentSheet(route: .settings)
+        #expect(router.presentingSheet?.sheetOptions.sizing == .automatic)
+
+        router.presentSheet(route: .settings, options: .init(sizing: .page))
+        #expect(router.presentingSheet?.sheetOptions.sizing == .page)
+    }
 }
 
 // MARK: - Full Screen Cover

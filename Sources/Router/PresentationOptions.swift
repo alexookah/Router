@@ -1,18 +1,32 @@
 import SwiftUI
 
 public struct SheetPresentationOptions: Equatable {
+    /// SwiftUI's `PresentationSizing` values. Those are one type each and not comparable, so they can't be stored here.
+    public enum Sizing {
+        case automatic
+        /// On iPad, what a sheet already gets from `automatic`.
+        case form
+        case page
+        /// Follows the content's own size. A screen in a navigation stack has none, and on iPad the sheet collapses.
+        case fitted
+    }
+
     public var detents: Set<PresentationDetent>?
     public var dragIndicator: Visibility
     public var isInteractiveDismissDisabled: Bool
+    /// Shows where a sheet doesn't fill the screen, as on iPad. From iOS 18 and macOS 15; earlier systems ignore it.
+    public var sizing: Sizing
 
     public init(
         detents: Set<PresentationDetent>? = nil,
         dragIndicator: Visibility = .automatic,
-        isInteractiveDismissDisabled: Bool = false
+        isInteractiveDismissDisabled: Bool = false,
+        sizing: Sizing = .automatic
     ) {
         self.detents = detents
         self.dragIndicator = dragIndicator
         self.isInteractiveDismissDisabled = isInteractiveDismissDisabled
+        self.sizing = sizing
     }
 }
 
