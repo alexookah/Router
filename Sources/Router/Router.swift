@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Not `final` so ``SplitRouter`` can subclass it; `public` (not `open`)
+/// Not `final` so ``SplitRouter`` and ``TabRouter`` can subclass it; `public` (not `open`)
 /// still prevents subclassing outside the package.
 @MainActor
 @Observable
@@ -296,8 +296,8 @@ public class Router<Destination: Routable> {
         return !wasFullyAtRoot
     }
 
-    /// `dismissAllFromRoot()`, then, with `waitForAnimation`, waits out the dismissal animation when
-    /// anything was dismissed, so a push or presentation right after doesn't collide with it.
+    /// Dismisses everything from the root. With `waitForAnimation`, it then waits for the dismissal
+    /// animation when something was dismissed, so what opens next isn't dropped.
     public func dismissAllFromRoot(waitForAnimation: Bool) async {
         guard dismissAllFromRoot(), waitForAnimation else { return }
         try? await Task.sleep(for: .seconds(0.35))
@@ -331,7 +331,7 @@ public class Router<Destination: Routable> {
     }
 }
 
-// MARK: - Active State
+// MARK: - Setting the Active State
 
 public extension Router {
     /// Marks this router's screens as in view or not, along with everything it presents.

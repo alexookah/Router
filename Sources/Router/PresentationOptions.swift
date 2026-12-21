@@ -39,7 +39,7 @@ public struct DismissButtonPresentationOptions: Equatable {
         self.showDismissButtonOnPush = showDismissButtonOnPush
     }
 
-    /// A dismiss button on the leading edge — the default for full-screen covers.
+    /// A dismiss button on the leading edge — the default for sheets and full-screen covers.
     public static var visible: DismissButtonPresentationOptions {
         .init()
     }
