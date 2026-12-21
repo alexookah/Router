@@ -303,6 +303,22 @@ public class Router<Destination: Routable> {
         try? await Task.sleep(for: .seconds(0.35))
     }
 
+    // MARK: - Setting the Active State
+
+    /// Marks this router's screens as in view or not, along with everything it presents.
+    /// Only a root takes it: a presented router follows its parent.
+    public func setActive(_ newValue: Bool) {
+        guard isRootRouter else { return }
+        setActiveInternal(newValue)
+    }
+
+    private func setActiveInternal(_ newValue: Bool) {
+        if newValue != isActive {
+            isActive = newValue
+            child?.router.setActiveInternal(newValue)
+        }
+    }
+
     // MARK: - Private Hierarchy Helpers
 
     private func targetRouter(for target: NavigationTarget) -> Router {
@@ -328,23 +344,5 @@ public class Router<Destination: Routable> {
 
     private var rootRouter: Router {
         parentRouter?.rootRouter ?? self
-    }
-}
-
-// MARK: - Setting the Active State
-
-public extension Router {
-    /// Marks this router's screens as in view or not, along with everything it presents.
-    /// Only a root takes it: a presented router follows its parent.
-    func setActive(_ newValue: Bool) {
-        guard isRootRouter else { return }
-        setActiveInternal(newValue)
-    }
-
-    private func setActiveInternal(_ newValue: Bool) {
-        if newValue != isActive {
-            isActive = newValue
-            child?.router.setActiveInternal(newValue)
-        }
     }
 }

@@ -61,6 +61,23 @@ struct TabRouterTests {
         #expect(first.isActive)
     }
 
+    @Test("switching the tab router off switches its tabs off, until it is on again")
+    func activeStateReachesTheTabs() {
+        tabRouter.setActive(false)
+        #expect(!first.isActive)
+
+        tabRouter.selection = .second
+        #expect(!second.isActive)
+
+        tabRouter.presentSheet(route: .profile)
+        tabRouter.dismissChild()
+        #expect(!second.isActive)
+
+        tabRouter.setActive(true)
+        #expect(second.isActive)
+        #expect(!first.isActive)
+    }
+
     @Test("the deepest router is the one on top, whichever router presented it")
     func deepestRouter() {
         #expect(tabRouter.deepestRouter === first)

@@ -458,7 +458,9 @@ Ask the tab router for `target: .deepest`, not a tab's router: only the tab rout
 
 **Which tab is in view.** `isActive` is true on the selected tab's router and on what it presents, and false on the other tabs and while something the tab router presents covers the tab. Read it to log screen views only for the tab in view. A router you create yourself starts inactive: call `setActive(true)` on it.
 
-Two limits for now. `setActive` on the tab router itself does not reach its tabs. And a tab that shows a `SplitRoutingView` keeps its own `SplitRouter`: the tab router's router for that tab is not the one on screen, and a `SplitRouter`'s `sidebar` takes `setActive` separately.
+The tabs follow the tab router: `tabRouter.setActive(false)` turns them all off, for example while a lock screen covers the tab view, and `setActive(true)` turns the selected one on again.
+
+One limit for now: a tab that shows a `SplitRoutingView` keeps its own `SplitRouter`. The tab router's router for that tab is not the one on screen, and a `SplitRouter`'s `sidebar` takes `setActive` separately.
 
 **Sidebars.** Where the tab bar is a sidebar or a top bar, there is no bar for a pushed screen to hide. Turn `hidesTabBar` off there. With `.tabViewStyle(.sidebarAdaptable)` on iOS 18, that is regular width:
 

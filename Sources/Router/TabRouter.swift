@@ -23,7 +23,6 @@ public final class TabRouter<Tab: Hashable, Destination: Routable>: Router<Desti
         self.selection = selection
         super.init(hasNavigationStack: false)
         setActive(true)
-        updateActiveTab()
     }
 
     // MARK: - Tabs
@@ -63,9 +62,15 @@ public final class TabRouter<Tab: Hashable, Destination: Routable>: Router<Desti
         didSet { updateActiveTab() }
     }
 
+    /// The tabs follow the tab router: all off with it, and the selected one on again with it.
+    override public func setActive(_ newValue: Bool) {
+        super.setActive(newValue)
+        updateActiveTab()
+    }
+
     /// A covered tab is not in view: it turns inactive, and active again once the cover is gone.
     private func updateActiveTab() {
-        selectedRouter.setActive(!isPresenting)
+        selectedRouter.setActive(isActive && !isPresenting)
     }
 
     // MARK: - Reset
