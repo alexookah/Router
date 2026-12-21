@@ -34,6 +34,9 @@ public class Router<Destination: Routable> {
     @ObservationIgnored
     private weak var parentRouter: Router<Destination>?
 
+    /// Fixed at creation: the parent is held weakly, so a child whose parent is gone still isn't a root.
+    public let isRootRouter: Bool
+
     /// False for the router of a bare presentation (its route uses no navigation
     /// stack): it hosts sheets and covers but no stack. Fixed at creation, so it
     /// still holds while the presentation animates out.
@@ -51,14 +54,10 @@ public class Router<Destination: Routable> {
     }
 
     /// Whether this router no longer belongs to a live presentation: its parent
-    /// stopped presenting, replaced it with another child, or is dismissing itself.
+    /// stopped presenting, replaced it with another child, is dismissing itself, or is gone.
     public var isDismissing: Bool {
-        guard let parentRouter else { return false }
+        guard let parentRouter else { return !isRootRouter }
         return parentRouter.child?.router !== self || !parentRouter.isPresenting || parentRouter.isDismissing
-    }
-
-    public var isRootRouter: Bool {
-        parentRouter == nil
     }
 
     /// Root router, empty path, no active modals.
@@ -98,6 +97,7 @@ public class Router<Destination: Routable> {
 
     public init(parentRouter: Router<Destination>? = nil, hasNavigationStack: Bool = true) {
         self.parentRouter = parentRouter
+        isRootRouter = parentRouter == nil
         self.hasNavigationStack = hasNavigationStack
     }
 

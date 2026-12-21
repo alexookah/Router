@@ -524,6 +524,31 @@ struct DismissingHierarchyTests {
         #expect(!child.isDismissing)
     }
 
+    /// A sheet over a sheet: when the root closes the first and its router is freed, the
+    /// top one loses its parent. It must still count as dismissing, and not as a root.
+    @MainActor
+    @Test func childWhoseParentIsFreedIsDismissing() {
+        let root = Router<TestRoute>()
+        root.presentSheet(route: .settings)
+        weak var middle: Router<TestRoute>?
+        let top: Router<TestRoute>
+        do {
+            let router = root.routerFor(routeType: .sheet, toShow: .settings)
+            middle = router
+            router.presentSheet(route: .profile)
+            top = router.routerFor(routeType: .sheet, toShow: .profile)
+        }
+        top.presentSheet(route: .home)
+
+        root.dismissChild()
+
+        #expect(middle == nil)
+        #expect(top.isPresenting)
+        #expect(top.isDismissing)
+        #expect(!top.isRootRouter)
+        #expect(!root.isDismissing)
+    }
+
     /// A dismissing router hands its navigation to the parent instead of
     /// pushing onto a stack that is going away.
     @MainActor
