@@ -445,7 +445,7 @@ struct MainTabView: View {
 ```swift
 tabRouter.selection = .profile                                   // switch tab
 tabRouter.selectedRouter.push(route: .profile(.editProfile))     // navigate in the tab on screen
-tabRouter.moveSelection(to: .home, path: [.home(.detail("1"))])  // switch tab and set its stack
+tabRouter.moveSelection(to: .home, path: [.home(.detail("1"))])  // carry what is on screen to another tab
 tabRouter.presentSheet(route: .settings)                         // over the tabs: stays open when they change
 tabRouter.presentSheet(route: .settings, target: .deepest)       // on top of whatever is open, a tab's sheet included
 tabRouter.dismissAllFromRoot()                                   // close that, and take the selected tab to its root

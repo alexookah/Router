@@ -38,7 +38,10 @@ public final class TabRouter<Tab: Hashable, Destination: Routable>: Router<Desti
         return router
     }
 
-    /// Selects `tab` with `path` as its stack. The tab it came from goes back to its root, without its sheet.
+    /// Carries what is on screen to another tab: selects `tab` with `path` as its stack, and takes the tab
+    /// it came from back to its root, without its sheet. For when the selected tab can no longer show its
+    /// screen, as when the bar changes. The screens are built again in `tab`, so to only switch tabs set
+    /// `selection`, which leaves every tab's stack alone.
     public func moveSelection(to tab: Tab, path: [Destination]) {
         selectedRouter.dismissAllFromRoot()
         router(for: tab).replaceStack(with: path)
