@@ -37,6 +37,9 @@ public class Router<Destination: Routable> {
     /// Fixed at creation: the parent is held weakly, so a child whose parent is gone still isn't a root.
     public let isRootRouter: Bool
 
+    /// How the parent presents this router's content; nil for the root.
+    public let presentation: NavigationType?
+
     /// False for the router of a bare presentation (its route uses no navigation
     /// stack): it hosts sheets and covers but no stack. Fixed at creation, so it
     /// still holds while the presentation animates out.
@@ -46,6 +49,12 @@ public class Router<Destination: Routable> {
     /// route it was created for.
     @ObservationIgnored
     private var child: (router: Router<Destination>, destination: Destination)?
+
+    // MARK: - Active State
+
+    /// Whether this router's screens are in view. Off until `setActive(true)` on the root;
+    /// a presented router follows its parent.
+    public private(set) var isActive: Bool
 
     // MARK: - Computed Properties
 
@@ -95,10 +104,16 @@ public class Router<Destination: Routable> {
 
     // MARK: - Init
 
-    public init(parentRouter: Router<Destination>? = nil, hasNavigationStack: Bool = true) {
+    public init(
+        parentRouter: Router<Destination>? = nil,
+        presentation: NavigationType? = nil,
+        hasNavigationStack: Bool = true
+    ) {
         self.parentRouter = parentRouter
         isRootRouter = parentRouter == nil
+        self.presentation = presentation
         self.hasNavigationStack = hasNavigationStack
+        isActive = parentRouter?.isActive ?? false
     }
 
     // MARK: - View Handling
@@ -113,16 +128,20 @@ public class Router<Destination: Routable> {
     }
 
     /// `.push` returns self; `.sheet`/`.fullScreenCover` reuses the child only
-    /// when it already shows `target` (a re-render), otherwise creates a fresh one.
+    /// when it already shows `target` the same way (a re-render), otherwise creates a fresh one.
     public func routerFor(routeType: NavigationType, toShow target: Destination) -> Router {
         switch routeType {
         case .push:
             return self
         case .sheet, .fullScreenCover:
-            if let child, child.destination == target {
+            if let child, child.destination == target, child.router.presentation == routeType {
                 return child.router
             }
-            let router = Router(parentRouter: self, hasNavigationStack: target.usesNavigationStack)
+            let router = Router(
+                parentRouter: self,
+                presentation: routeType,
+                hasNavigationStack: target.usesNavigationStack
+            )
             child = (router, target)
             return router
         }
@@ -163,10 +182,10 @@ public class Router<Destination: Routable> {
         }
     #endif
 
-    /// `dismiss` is the sheet's button, none by default.
+    /// `dismiss` is the sheet's button, leading by default; `nil` for none.
     public func presentSheet(
         route: Destination,
-        dismiss: DismissButtonPresentationOptions? = nil,
+        dismiss: DismissButtonPresentationOptions? = .visible,
         options: SheetPresentationOptions = .init(),
         transition: PresentationTransition? = nil,
         target: NavigationTarget = .current
@@ -277,6 +296,13 @@ public class Router<Destination: Routable> {
         return !wasFullyAtRoot
     }
 
+    /// `dismissAllFromRoot()`, then, with `waitForAnimation`, waits out the dismissal animation when
+    /// anything was dismissed, so a push or presentation right after doesn't collide with it.
+    public func dismissAllFromRoot(waitForAnimation: Bool) async {
+        guard dismissAllFromRoot(), waitForAnimation else { return }
+        try? await Task.sleep(for: .seconds(0.35))
+    }
+
     // MARK: - Private Hierarchy Helpers
 
     private func targetRouter(for target: NavigationTarget) -> Router {
@@ -302,5 +328,23 @@ public class Router<Destination: Routable> {
 
     private var rootRouter: Router {
         parentRouter?.rootRouter ?? self
+    }
+}
+
+// MARK: - Active State
+
+public extension Router {
+    /// Marks this router's screens as in view or not, along with everything it presents.
+    /// Only a root takes it: a presented router follows its parent.
+    func setActive(_ newValue: Bool) {
+        guard isRootRouter else { return }
+        setActiveInternal(newValue)
+    }
+
+    private func setActiveInternal(_ newValue: Bool) {
+        if newValue != isActive {
+            isActive = newValue
+            child?.router.setActiveInternal(newValue)
+        }
     }
 }

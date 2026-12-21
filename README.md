@@ -23,12 +23,13 @@ Most SwiftUI routing libraries scope navigation to a single `NavigationStack`. R
 - **Presentation without a stack** — `.routerPresentations(_:)` hosts router-driven modals on any view that already has navigation above it
 - **Bare presentations** — a route whose `usesNavigationStack` is `false` is presented without a `RoutingView`: split screens, views with their own `NavigationStack`, UIKit controllers
 - **NavigationTarget** — route to `.current`, `.parent`, `.root`, or `.deepest` router in a hierarchy
+- **TabView support** — `TabRouter` holds the selected tab and a router per tab. It is a `Router` too: what it presents shows over the tabs and stays open when they change
 - **Cross-tab routing** — routers injected via `@Environment`, accessible from any child view
 - **Sheet presentation options** — detents, drag indicator, interactive dismiss
 - **Push falls back to a sheet on bare presentations** — a bare presentation hosts no stack, so `push` on its router (for example via `target: .deepest`) presents a sheet instead of showing nothing
-- **Tab bar hiding** — a route declaring `hidesTabBar` hides the tab bar while it is on top of a pushed stack
+- **Tab bar hiding** — a route declaring `hidesTabBar` hides the tab bar while it is on top of a stack; `allowsTabBarHiding` turns that off where the bar is a sidebar
 - **Zoom transitions** — a push, sheet, or cover zooms out of the view that opened it: `zoomSource(id:)` on the source, `transition: .zoom(sourceID:)` on the call
-- **Configurable dismiss buttons** — chosen per presentation: none, leading or trailing, and on pushed views within modals
+- **Configurable dismiss buttons** — a leading one by default; chosen per presentation: none, leading or trailing, and on pushed views within modals
 - **Deep linking** — `.onDeepLink` modifier handles both external URLs and internal `openURL` calls
 - **Automatic child router management** — modals get their own router, cleaned up on dismiss
 
@@ -129,10 +130,10 @@ router.push(route: .detail("123"), target: .root) // push on root router
 ### Sheet
 
 ```swift
-router.presentSheet(route: .settings)
+router.presentSheet(route: .settings)                // with a leading dismiss button
+router.presentSheet(route: .filters, dismiss: nil)   // without one: a small sheet with its own buttons
 router.presentSheet(
     route: .settings,
-    dismiss: .visible,
     options: .init(detents: [.medium, .large], dragIndicator: .visible)
 )
 ```
@@ -167,6 +168,7 @@ router.dismiss()             // ask parent to dismiss this modal
 router.dismissOrPopToRoot() // smart dismiss
 router.dismissSelfAndParent() // close the modal this modal was opened from (or just this one)
 router.dismissAllFromRoot()  // dismiss entire hierarchy; returns whether anything was dismissed
+await router.dismissAllFromRoot(waitForAnimation: true) // the same, then waits for the animation, so what you open next isn't dropped
 ```
 
 ### Stack Manipulation
@@ -210,6 +212,8 @@ Root Router (tab)
 ```
 
 Each child has a reference to its parent. When a modal is dismissed, its child router is automatically cleaned up.
+
+A router knows where it stands: `isRootRouter`, `presentation` (`.sheet` or `.fullScreenCover`; `nil` for a root), and `isDismissing` once its modal is on its way out. Check `isDismissing` after an `await` before navigating from a screen that may have closed meanwhile.
 
 ### NavigationTarget
 
@@ -413,6 +417,52 @@ struct WorkspaceView: View {
 appRouter.present(route: .workspace)  // `.workspace` uses no navigation stack
 ```
 
+## Tabs with TabRouter
+
+`TabRouter` is the routing counterpart of a `TabView`. It holds the selected tab and creates a router per tab, the first time one is asked for:
+
+```swift
+enum AppTab: Hashable { case home, profile }
+
+struct MainTabView: View {
+    @State var tabRouter = TabRouter<AppTab, AppRoute>(selection: .home)
+
+    var body: some View {
+        TabView(selection: $tabRouter.selection) {
+            Tab("Home", systemImage: "house", value: AppTab.home) {
+                RoutingView(tabRouter.router(for: .home), root: .home(.home))
+            }
+            Tab("Profile", systemImage: "person", value: AppTab.profile) {
+                RoutingView(tabRouter.router(for: .profile), root: .profile(.profile))
+            }
+        }
+        .routerPresentations(tabRouter)   // what the tab router itself presents shows over the tabs
+        .environment(tabRouter)
+    }
+}
+```
+
+```swift
+tabRouter.selection = .profile                                   // switch tab
+tabRouter.selectedRouter.push(route: .profile(.editProfile))     // navigate in the tab on screen
+tabRouter.moveSelection(to: .home, path: [.home(.detail("1"))])  // switch tab and set its stack
+tabRouter.presentSheet(route: .settings)                         // over the tabs: stays open when they change
+tabRouter.presentSheet(route: .settings, target: .deepest)       // on top of whatever is open, a tab's sheet included
+tabRouter.dismissAllFromRoot()                                   // close that, and take the selected tab to its root
+await tabRouter.resetAll()                                       // every tab back to its root
+```
+
+A `TabRouter` is a `Router` too, without a stack of its own, so a sheet it presents belongs to the app rather than to one tab.
+
+**Which tab is in view.** `isActive` is true on the selected tab's router and on what it presents, and false on the other tabs and while something the tab router presents covers the tab. Read it to log screen views only for what is on screen. A router you create yourself starts inactive: call `setActive(true)` on it.
+
+**Sidebars.** Where the tab bar is a sidebar or a top bar, there is no bar for a pushed screen to hide. Turn `hidesTabBar` off there:
+
+```swift
+TabView(selection: $tabRouter.selection) { ... }
+    .environment(\.allowsTabBarHiding, horizontalSizeClass != .regular)
+```
+
 ## Cross-Tab Routing
 
 Use a single route enum wrapping per-feature routes. Each tab gets its own router, and any view can navigate across tabs:
@@ -497,11 +547,12 @@ The presenter chooses the dismiss button for the modal it shows, so pass the
 options when presenting. `nil` is no button; `.visible` is a leading one:
 
 ```swift
-// Full-screen cover with dismiss button on the left (.visible is the default)
+// Cover or sheet with a dismiss button on the left (.visible is the default for both)
 router.present(route: .settings)
+router.presentSheet(route: .settings)
 
-// Sheet with a dismiss button (sheets default to nil — they swipe away)
-router.presentSheet(route: .settings, dismiss: .visible)
+// Sheet without a button — a small one with its own buttons
+router.presentSheet(route: .filters, dismiss: nil)
 
 // Dismiss button on the right
 router.present(route: .settings, dismiss: .init(dismissButtonPosition: .right))
@@ -520,13 +571,14 @@ and closes itself with its own control, `router.dismiss()`, or
 
 ## Migration from 1.x
 
-1. `present(route:dismissOptions:)` and `presentSheet(route:options:dismissOptions:)` became `present(route:dismiss:)` and `presentSheet(route:dismiss:options:)`. `.sheetDismissOptions` is the default `nil`, `.fullScreenDismissOptions` is the default `.visible`, and `showDismissButton: false` is `nil`.
+1. `present(route:dismissOptions:)` and `presentSheet(route:options:dismissOptions:)` became `present(route:dismiss:)` and `presentSheet(route:dismiss:options:)`. `.sheetDismissOptions` is `nil`, `.fullScreenDismissOptions` is the default `.visible`, and `showDismissButton: false` is `nil`.
 2. `replaceLast(with:)` is `replace(with:)`; replacing a presented modal now swaps its content in place.
 3. `presentingSheet` and `presentingFullScreenCover` hold a `PresentedRoute`; read `presentingSheet?.route` where you read the route before.
 4. `Routable` no longer requires `Identifiable`, and its default `id` is gone; define one if your code used `route.id`.
 5. A route that builds its own navigation container, or wraps a UIKit controller with its own bar, returns `false` from `usesNavigationStack`; it is presented without a `RoutingView`.
 6. `RoutingView(router) { $0.start(.home) }` still compiles; `RoutingView(router, root: .home)` is the shorter form.
 7. `ownsNavigation` is now `usesNavigationStack` with the meaning inverted (default `true`; return `false` where you returned `true`), and `PresentedNavigation.own` is `.bare`. Update every override: a leftover `ownsNavigation` still compiles but is ignored, so that route silently gets a stack again.
+8. `presentSheet` now shows a leading dismiss button by default, as `present` does. Pass `dismiss: nil` to a sheet that should have none.
 
 ## Example App
 

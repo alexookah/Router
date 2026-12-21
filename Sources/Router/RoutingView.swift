@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct RoutingView<Content: View, Destination: Routable>: View {
     @Bindable var router: Router<Destination>
+    @Environment(\.allowsTabBarHiding) private var allowsTabBarHiding
     private let rootContent: (Router<Destination>) -> Content
     @Namespace private var transitions
     @State private var hideTabBar = false
@@ -44,6 +45,11 @@ public struct RoutingView<Content: View, Destination: Routable>: View {
         dismissOptions?.showDismissButtonOnPush == true ? dismissOptions : nil
     }
 
+    /// Whether the screen on top asks for the tab bar to go, where the layout allows it.
+    private var tabBarHidden: Bool {
+        allowsTabBarHiding && (router.path.last?.hidesTabBar ?? false)
+    }
+
     public var body: some View {
         NavigationStack(path: $router.path) {
             rootContent(router)
@@ -72,9 +78,10 @@ public struct RoutingView<Content: View, Destination: Routable>: View {
         #if os(iOS)
         .toolbar(hideTabBar ? .hidden : .visible, for: .tabBar)
         #endif
-        .onChange(of: router.path) { _, path in
+        // `initial`: a stack can appear with a path already on it, set by a link or a tab move.
+        .onChange(of: tabBarHidden, initial: true) { _, hidden in
             withAnimation(.easeInOut(duration: 0.3)) {
-                hideTabBar = path.last?.hidesTabBar ?? false
+                hideTabBar = hidden
             }
         }
         .modifier(RouterPresentationsModifier(router: router, namespace: transitions))

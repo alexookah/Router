@@ -220,6 +220,7 @@ struct SheetPresentationTests {
         #expect(router.presentingSheet?.route == .settings)
         #expect(router.isPresenting)
         #expect(!router.hasChild)
+        #expect(router.presentingSheet?.navigation.dismissOptions == .visible)
     }
 
     @MainActor
@@ -350,6 +351,28 @@ struct DismissalTests {
         #expect(root.dismissAllFromRoot())
         #expect(!root.dismissAllFromRoot())
     }
+
+    /// With something to dismiss it waits out the animation, so the caller can navigate right after.
+    @MainActor
+    @Test func dismissAllFromRootWaitsForTheAnimation() async {
+        let root = Router<TestRoute>()
+        root.push(route: .home)
+        root.presentSheet(route: .settings)
+
+        let start = ContinuousClock.now
+        await root.dismissAllFromRoot(waitForAnimation: true)
+
+        #expect(root.isFullyAtRoot)
+        #expect(ContinuousClock.now - start >= .milliseconds(300))
+    }
+
+    @MainActor
+    @Test func dismissAllFromRootWithoutWaiting() async {
+        let root = Router<TestRoute>()
+        root.presentSheet(route: .settings)
+        await root.dismissAllFromRoot(waitForAnimation: false)
+        #expect(root.isFullyAtRoot)
+    }
 }
 
 // MARK: - Child Router Management
@@ -397,6 +420,68 @@ struct ChildRouterTests {
         let child = router.routerFor(routeType: .fullScreenCover, toShow: .profile)
         #expect(child !== router)
         #expect(router.hasChild)
+    }
+
+    @MainActor
+    @Test func aChildRemembersHowItIsPresented() {
+        let router = Router<TestRoute>()
+        #expect(router.presentation == nil)
+        #expect(router.routerFor(routeType: .sheet, toShow: .settings).presentation == .sheet)
+        #expect(router.routerFor(routeType: .fullScreenCover, toShow: .profile).presentation == .fullScreenCover)
+    }
+
+    /// The same route shown as the other type gets a fresh child, so the recorded presentation stays right.
+    @MainActor
+    @Test func theSameRouteAsAnotherTypeGetsAFreshChild() {
+        let router = Router<TestRoute>()
+        let sheet = router.routerFor(routeType: .sheet, toShow: .settings)
+        #expect(router.routerFor(routeType: .sheet, toShow: .settings) === sheet)
+
+        let cover = router.routerFor(routeType: .fullScreenCover, toShow: .settings)
+        #expect(cover !== sheet)
+        #expect(cover.presentation == .fullScreenCover)
+    }
+}
+
+// MARK: - Active State
+
+@Suite("Active State")
+struct ActiveStateTests {
+    @MainActor
+    @Test func aRootIsInactiveUntilSetActive() {
+        let router = Router<TestRoute>()
+        #expect(!router.isActive)
+        router.setActive(true)
+        #expect(router.isActive)
+    }
+
+    /// What a router presents follows it, whether presented before or after the change.
+    @MainActor
+    @Test func presentedRoutersFollowTheRoot() {
+        let root = Router<TestRoute>()
+        root.presentSheet(route: .settings)
+        let before = root.routerFor(routeType: .sheet, toShow: .settings)
+        #expect(!before.isActive)
+
+        root.setActive(true)
+        #expect(before.isActive)
+
+        before.presentSheet(route: .profile)
+        let after = before.routerFor(routeType: .sheet, toShow: .profile)
+        #expect(after.isActive)
+
+        root.setActive(false)
+        #expect(!before.isActive)
+        #expect(!after.isActive)
+    }
+
+    @MainActor
+    @Test func aPresentedRouterIgnoresSetActive() {
+        let root = Router<TestRoute>()
+        root.presentSheet(route: .settings)
+        let child = root.routerFor(routeType: .sheet, toShow: .settings)
+        child.setActive(true)
+        #expect(!child.isActive)
     }
 }
 
@@ -648,7 +733,7 @@ struct PresentationDismissOptionsTests {
     @MainActor
     @Test func bareNavigationHasNoDismissOptions() {
         let router = Router<TestRoute>()
-        router.presentSheet(route: .settings)
+        router.presentSheet(route: .settings, dismiss: nil)
         #expect(router.presentingSheet?.navigation == .stack(dismiss: nil))
         #expect(router.presentingSheet?.navigation.dismissOptions == nil)
 
@@ -1066,7 +1151,7 @@ struct UsesNavigationStackTests {
     @Test func routesDefaultToAStack() {
         let router = Router<TestRoute>()
         router.presentSheet(route: .settings)
-        #expect(router.presentingSheet?.navigation == .stack(dismiss: nil))
+        #expect(router.presentingSheet?.navigation == .stack(dismiss: .visible))
         #expect(TestRoute.settings.usesNavigationStack)
     }
 
