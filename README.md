@@ -1,12 +1,12 @@
 # Router
 
-<img src="assets/router-hero.svg" alt="Router" width="100%" />
+<img src="assets/router-hero.jpg" alt="Router: type-safe navigation for SwiftUI" width="100%" />
 
 Type-safe SwiftUI navigation you can drive from any view. One route enum covers pushes, sheets, full-screen covers, tabs, split views and deep links. Built on `@Observable`, for iOS 17+ and macOS 14+.
 
 **[Get started](#get-started)** · [Navigate](#navigate) · [Tabs](#tabs) · [Deep links](#deep-links) · [Split views](#split-views) · [Guides](#guides)
 
-<img width="320" height="703" alt="Router demo app" src="assets/demo.gif" />
+<img width="320" alt="Router demo app" src="assets/demo.gif" />
 
 ## Why Router?
 
