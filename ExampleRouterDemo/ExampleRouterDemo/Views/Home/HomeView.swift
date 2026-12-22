@@ -10,6 +10,7 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(Router<AppRoute>.self) var router
+    @Environment(AppTabRouter.self) private var tabRouter
 
     var body: some View {
         List {
@@ -79,6 +80,9 @@ struct HomeView: View {
             Section("Cross-Tab") {
                 Button("Present Profile (via Root)") {
                     router.presentSheet(route: .profile(.profile), target: .root)
+                }
+                Button("Go to the Profile tab") {
+                    tabRouter.selection = .profile
                 }
             }
         }

@@ -50,6 +50,7 @@ enum AppRoute: Routable {
 
 typealias AppRouter = Router<AppRoute>
 typealias SplitAppRouter = SplitRouter<AppRoute>
+typealias AppTabRouter = TabRouter<AppTab, AppRoute>
 
 // MARK: - Per-Feature Routes
 

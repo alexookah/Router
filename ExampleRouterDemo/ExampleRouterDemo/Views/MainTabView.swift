@@ -13,26 +13,24 @@ enum AppTab: String, CaseIterable, Hashable {
 }
 
 struct MainTabView: View {
-    @State private var selectedTab: AppTab = .home
+    /// The selected tab, and a router per tab.
+    @State private var tabRouter = AppTabRouter(selection: .home)
 
-    @State var homeRouter = AppRouter()
-    @State var stackingRouter = AppRouter()
-    @State var profileRouter = AppRouter()
-    @State var deepLinksRouter = AppRouter()
-    @State var splitRouter = SplitAppRouter(columnVisibility: .all)
+    /// The split tab drives two columns, so it keeps a `SplitRouter` of its own.
+    @State private var splitRouter = SplitAppRouter(columnVisibility: .all)
 
     var body: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: $tabRouter.selection) {
             Tab("Home", systemImage: "house", value: AppTab.home) {
-                RoutingView(homeRouter, root: .home(.home))
+                RoutingView(tabRouter.router(for: .home), root: .home(.home))
             }
 
             Tab("Stacking", systemImage: "square.stack", value: AppTab.stacking) {
-                RoutingView(stackingRouter, root: .stacking(.stacking))
+                RoutingView(tabRouter.router(for: .stacking), root: .stacking(.stacking))
             }
 
             Tab("Profile", systemImage: "person", value: AppTab.profile) {
-                RoutingView(profileRouter, root: .profile(.profile))
+                RoutingView(tabRouter.router(for: .profile), root: .profile(.profile))
             }
 
             Tab("Split", systemImage: "sidebar.left", value: AppTab.split) {
@@ -40,9 +38,11 @@ struct MainTabView: View {
             }
 
             Tab("Deep Links", systemImage: "link", value: AppTab.deepLinks) {
-                RoutingView(deepLinksRouter, root: .deepLinks(.deepLinks))
+                RoutingView(tabRouter.router(for: .deepLinks), root: .deepLinks(.deepLinks))
             }
         }
+        .routerPresentations(tabRouter)
+        .environment(tabRouter)
         .onDeepLink { url in
             handleDeepLink(url)
         }
@@ -55,27 +55,23 @@ struct MainTabView: View {
 
         switch host {
         case "home":
-            selectedTab = .home
-            homeRouter.dismissChild()
-            homeRouter.popToRoot()
+            select(.home)
             if let id = path.first {
                 navigateAfterTabSwitch {
-                    homeRouter.push(route: .home(.detail(id)))
+                    tabRouter.router(for: .home).push(route: .home(.detail(id)))
                 }
             }
         case "profile":
-            selectedTab = .profile
-            profileRouter.dismissChild()
-            profileRouter.popToRoot()
+            select(.profile)
             if path.first == "edit" {
                 navigateAfterTabSwitch {
-                    profileRouter.present(route: .profile(.editProfile))
+                    tabRouter.router(for: .profile).present(route: .profile(.editProfile))
                 }
             }
         case "split":
             // routerdemo://split/article/7 → show it, as a sidebar row would
             // routerdemo://split/folder/2  → drill the sidebar column
-            selectedTab = .split
+            select(.split)
             splitRouter.popAllToRoot()
             if let kind = path.first, let id = path.dropFirst().first.flatMap({ Int($0) }) {
                 navigateAfterTabSwitch {
@@ -90,6 +86,12 @@ struct MainTabView: View {
             return false
         }
         return true
+    }
+
+    /// Selects `tab` at its root, with nothing presented over it.
+    private func select(_ tab: AppTab) {
+        tabRouter.selection = tab
+        tabRouter.dismissAllFromRoot()
     }
 
     /// Delays navigation slightly to let the tab switch animation settle.

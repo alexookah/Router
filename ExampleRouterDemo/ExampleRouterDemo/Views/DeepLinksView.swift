@@ -52,7 +52,7 @@ struct DeepLinksView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("1. .onDeepLink on the TabView handles incoming URLs")
                     Text("2. The openURL environment is overridden to intercept routerdemo:// URLs")
-                    Text("3. The handler switches tabs and navigates using the appropriate router")
+                    Text("3. The handler selects the tab on the TabRouter and navigates with that tab's router")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)

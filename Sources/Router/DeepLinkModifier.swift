@@ -23,11 +23,11 @@ public extension View {
     /// (e.g. open in Safari).
     ///
     /// ```swift
-    /// TabView(selection: $selectedTab) { ... }
+    /// TabView(selection: $tabRouter.selection) { ... }
     /// .onDeepLink { url in
     ///     guard url.scheme == "myapp" else { return false }
-    ///     selectedTab = .profile
-    ///     profileRouter.push(route: .profile(.editProfile))
+    ///     tabRouter.selection = .profile
+    ///     tabRouter.selectedRouter.push(route: .profile(.editProfile))
     ///     return true
     /// }
     /// ```
